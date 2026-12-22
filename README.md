@@ -210,6 +210,24 @@ validity, Markdown sections, and CLI modes.
 
 Roadmap items are intentions, not commitments or ship dates.
 
+## Run with Docker
+
+Nothing to install locally. Every push to `main` publishes a multi-arch image
+(amd64 and arm64) that runs as a non-root user and needs no network access:
+
+- `ghcr.io/criptografia-app/pqc-roadmap`
+- `criptografia/pqc-roadmap` on Docker Hub
+
+Tags: `latest` (main), `X.Y.Z` and `X.Y` for release tags, `sha-<short>` for each commit.
+
+```bash
+# roadmap markdown to stdout (inventory format: /app/templates/inventory-template.json)
+docker run --rm --network none -v "$PWD:/work:ro" ghcr.io/criptografia-app/pqc-roadmap inventory.json > roadmap.md
+```
+
+The unit tests also run inside Docker: `docker build --target test .`
+(CI runs them on every push and pull request, then smoke-tests the image).
+
 ## FAQ
 
 **Does it scan my code or network?**
