@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pqc-roadmap"
+version = "0.1.0"
+description = "Beta toolkit: cryptographic inventory JSON to CBOM-style table and phased post-quantum migration roadmap."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "CRIPTOGRAFIA" }]
+keywords = ["post-quantum", "pqc", "cbom", "cryptography", "migration"]
+dependencies = []
+
+[project.scripts]
+pqc-roadmap = "pqc_roadmap.cli:main"
+
+[tool.setuptools]
+packages = ["pqc_roadmap"]
