@@ -9,7 +9,7 @@
 <p align="center"><strong>From crypto inventory to a phased post-quantum migration plan.</strong><br>
 Turn a declared inventory into a CBOM-style table + Discover → Assess → Pilot → Migrate → Complete roadmap vs 2030 / 2035.</p>
 
-<p align="center">![status: beta · pre-revenue](https://img.shields.io/badge/status-beta%20%C2%B7%20pre-revenue-e09040?style=flat-square&labelColor=04060a) ![output: CBOM + roadmap](https://img.shields.io/badge/output-CBOM%20%2B%20roadmap-F7C948?style=flat-square&labelColor=04060a) ![python: 3.10+ stdlib](https://img.shields.io/badge/python-3.10%2B%20stdlib-3776AB?style=flat-square&labelColor=04060a) ![standards: ML-KEM · ML-DSA](https://img.shields.io/badge/standards-ML-KEM%20%C2%B7%20ML-DSA-19f59a?style=flat-square&labelColor=04060a) ![license: MIT](https://img.shields.io/badge/license-MIT-c8a448?style=flat-square&labelColor=04060a)</p>
+<p align="center"><img alt="status: beta · pre-revenue" src="https://img.shields.io/badge/status-beta%20%C2%B7%20pre-revenue-e09040?style=flat-square&labelColor=04060a"> <img alt="output: CBOM + roadmap" src="https://img.shields.io/badge/output-CBOM%20%2B%20roadmap-F7C948?style=flat-square&labelColor=04060a"> <img alt="python: 3.10+ stdlib" src="https://img.shields.io/badge/python-3.10%2B%20stdlib-3776AB?style=flat-square&labelColor=04060a"> <img alt="standards: ML-KEM · ML-DSA" src="https://img.shields.io/badge/standards-ML-KEM%20%C2%B7%20ML-DSA-19f59a?style=flat-square&labelColor=04060a"> <img alt="license: MIT" src="https://img.shields.io/badge/license-MIT-c8a448?style=flat-square&labelColor=04060a"></p>
 
 <p align="center">
   <a href="https://criptografia.app"><strong>criptografia.app</strong></a> ·
