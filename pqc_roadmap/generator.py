@@ -12,6 +12,7 @@ every organisation.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from typing import Any
 
@@ -41,6 +42,13 @@ _ALGORITHMS: dict[str, tuple[str, str]] = {
     "SHA-384": ("acceptable", "—"),
     "SHA-512": ("acceptable", "—"),
     "SHA3-256": ("acceptable", "—"),
+    "SHA3-384": ("acceptable", "—"),
+    "SHA3-512": ("acceptable", "—"),
+    "HMAC": ("acceptable", "— (keep; prefer SHA-256 or stronger)"),
+    "CHACHA20-POLY1305": ("acceptable", "— (keep; 256-bit key)"),
+    "EDDSA": ("quantum-vulnerable", "ML-DSA (FIPS 204)"),
+    "ECC": ("quantum-vulnerable", "ML-KEM (key establishment) / ML-DSA (signatures)"),
+    "ML-KEM-HYBRID": ("pqc-ready", "— (hybrid PQC key exchange; keep, plan pure ML-KEM where policy requires)"),
     "SHA-1": ("broken", "SHA-256 or stronger (already broken classically)"),
     "MD5": ("broken", "SHA-256 or stronger (already broken classically)"),
     "3DES": ("broken", "AES-256-GCM (deprecated classically)"),
@@ -60,13 +68,64 @@ _STATUS_SCORE = {
 }
 
 
+# Ordered (pattern, canonical name) rules, applied to the cleaned name
+# (upper case, "_" -> "-", no spaces). First match wins.
+_ALIASES: tuple[tuple[re.Pattern[str], str], ...] = tuple(
+    (re.compile(pattern), canonical)
+    for pattern, canonical in (
+        (r"^(X25519|X448|SECP256R1|SECP384R1|P-?256|P-?384)-?ML-?KEM", "ML-KEM-HYBRID"),
+        (r"^ML-?KEM(-?\d+)?$", "ML-KEM"),
+        (r"^ML-?DSA(-?\d+)?$", "ML-DSA"),
+        (r"^SLH-?DSA", "SLH-DSA"),
+        (r"^KYBER", "KYBER"),
+        (r"^DILITHIUM", "DILITHIUM"),
+        (r"^SPHINCS", "SPHINCS+"),
+        (r"^AES-?(128|192|256)\b", r"AES-\1"),
+        (r"^AES(-(GCM|CBC|CTR|CCM|SIV|XTS))?$", "AES"),
+        (r"^HMAC", "HMAC"),
+        (r"^SHA-?1$", "SHA-1"),
+        (r"^SHA-?(256|384|512)$", r"SHA-\1"),
+        (r"^SHA3-?(256|384|512)$", r"SHA3-\1"),
+        (r"^(X?CHACHA20)(-?POLY1305)?$", "CHACHA20-POLY1305"),
+        (r"^(3DES|TRIPLE-?DES|DESEDE|TDEA)", "3DES"),
+        (r"^EDDSA$", "EDDSA"),
+        (r"^(SECP\d+[KR]1|P-?(256|384|521)|PRIME256V1|BRAINPOOL)", "ECC"),
+        (r"^ECDHE", "ECDHE"),
+        (r"^ECDH", "ECDH"),
+        (r"^ECDSA", "ECDSA"),
+        (r"^ED25519", "ED25519"),
+        (r"^ED448", "ED448"),
+        (r"^X25519$", "X25519"),
+        (r"^RSA", "RSA"),
+        (r"^(FF)?DHE?(-?\d+)?$", "DH"),
+        (r"^DSA(-?\d+)?$", "DSA"),
+    )
+)
+
+# Signature-only algorithms: forging a signature needs a quantum computer at
+# verification time, so recorded traffic is not a harvest-now risk for them.
+_SIGNATURE_ONLY = {"ECDSA", "ED25519", "ED448", "EDDSA", "DSA"}
+_SIGNING_PURPOSE = re.compile(r"sign|certificate|\bcerts?\b|authenticat", re.I)
+_SECRECY_PURPOSE = re.compile(
+    r"encrypt|key[ -]?(exchange|establishment|transport|wrap|agreement)|\bkem\b|wrapping", re.I)
+
+
 def _normalise_algorithm(name: str) -> str:
     cleaned = name.strip().upper().replace("_", "-").replace(" ", "")
-    # RSA-2048 / ECDSA-P256 style suffixes collapse to the family.
-    for family in ("RSA", "ECDSA", "ECDH", "ECDHE", "ED25519", "ED448"):
-        if cleaned.startswith(family):
-            return family
+    for pattern, canonical in _ALIASES:
+        match = pattern.search(cleaned)
+        if match:
+            return match.expand(canonical)
     return cleaned
+
+
+def _protects_secrecy(algorithm: str, purpose: str) -> bool:
+    """False when the use is signing only (no harvest-now-decrypt-later risk)."""
+    if algorithm in _SIGNATURE_ONLY:
+        return False
+    if _SIGNING_PURPOSE.search(purpose) and not _SECRECY_PURPOSE.search(purpose):
+        return False
+    return True
 
 
 @dataclass(frozen=True)
@@ -149,14 +208,18 @@ def analyse(inventory: Any) -> list[Finding]:
                     f"{name}: each algorithm needs a name"
                 )
             raw_name = str(entry["name"]).strip()
+            canonical = _normalise_algorithm(raw_name)
             status, recommendation = _ALGORITHMS.get(
-                _normalise_algorithm(raw_name),
+                canonical,
                 ("unknown", "Identify algorithm; assess manually"),
             )
-            # Harvest-now-decrypt-later: exposed, quantum-vulnerable, and
-            # the data must stay secret for years.
+            purpose = str(entry.get("purpose", ""))
+            # Harvest-now-decrypt-later: exposed, quantum-vulnerable, the
+            # data must stay secret for years, and the algorithm protects
+            # secrecy (key exchange / encryption), not just signatures.
             harvest = (
                 status == "quantum-vulnerable"
+                and _protects_secrecy(canonical, purpose)
                 and _EXPOSURE[exposure] >= 2
                 and (retention or 0) >= 5
             )

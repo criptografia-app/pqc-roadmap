@@ -59,7 +59,7 @@ inventory.
 |---|---|
 | **CBOM-style table** | One row per algorithm usage: priority, system, owner, algorithm, purpose, key size, sensitivity, exposure, retention, status, recommended replacement |
 | **Transparent triage** | Priority P0–P3 from a published heuristic: algorithm status + data sensitivity + exposure (+ harvest-now bonus). No black box |
-| **Harvest-now flag** | Quantum-vulnerable + partner/internet-exposed + retention ≥ 5 years is flagged `⚠ harvest-now` and boosted |
+| **Harvest-now flag** | Quantum-vulnerable key exchange or encryption + partner/internet-exposed + retention ≥ 5 years is flagged `⚠ harvest-now` and boosted (signature-only uses are not: recorded traffic can't be used to forge a signature later) |
 | **NIST-standard replacements** | ML-KEM (FIPS 203), ML-DSA (FIPS 204), SLH-DSA (FIPS 205), hybrid key exchange during transition; AES-128 → AES-256, broken classics (SHA-1, MD5, DES, 3DES, RC4) called out as broken *today* |
 | **Phased roadmap** | Discover (0–3 mo) → Assess (3–6) → Pilot (6–12) → Migrate (→ 2030) → Complete (by 2035), each with goal + exit criteria |
 | **First actions** | Concrete P0/P1 list generated from your inventory, harvest-now items first |
@@ -101,7 +101,7 @@ summary and CBOM excerpt:
 
 - Systems inventoried: **4**; algorithm usages: **8**
 - Quantum-vulnerable usages: **4**; classically broken: **1**
-- Harvest-now-decrypt-later risks (exposed + long-lived data): **2**
+- Harvest-now-decrypt-later risks (exposed + long-lived data): **1**
 - Planning milestones (NIST transition guidance, draft IR 8547): **deprecate**
   quantum-vulnerable public-key algorithms by **2030**, **disallow** by **2035**.
   Long-lived data needs action well before either date.
@@ -110,8 +110,8 @@ summary and CBOM excerpt:
 
 | Priority | System | Owner | Algorithm | Purpose | Key size | Sensitivity | Exposure | Retention (yrs) | Status | Recommended replacement |
 |---|---|---|---|---|---|---|---|---|---|---|
-| P0 | customer-api | platform-team | ECDHE | TLS key exchange | P-256 | critical | internet | 15 | quantum-vulnerable ⚠ harvest-now | ML-KEM (FIPS 203), hybrid during transition |
-| P0 | customer-api | platform-team | RSA | TLS certificates / signatures | 2048 | critical | internet | 15 | quantum-vulnerable ⚠ harvest-now | ML-KEM (key establishment) / ML-DSA (signatures) |
+| P0 | customer-api | platform-team | ECDHE | TLS key exchange | P-256 | critical | internet | 15 | quantum-vulnerable ⚠ harvest-now | ML-KEM hybrid key exchange |
+| P0 | customer-api | platform-team | RSA | TLS certificates / signatures | 2048 | critical | internet | 15 | quantum-vulnerable | ML-KEM (key establishment) / ML-DSA (signatures) |
 | P1 | customer-api | platform-team | AES-128 | session data at rest | 128 | critical | internet | 15 | upgrade | AES-256 (Grover halves effective strength) |
 | P1 | document-archive | compliance | SHA-1 | legacy document fingerprints | 160 | high | internal | 25 | broken | SHA-256 or stronger (already broken classically) |
 | P2 | document-archive | compliance | RSA | key wrapping for archived documents | 3072 | high | internal | 25 | quantum-vulnerable | ML-KEM (key establishment) / ML-DSA (signatures) |

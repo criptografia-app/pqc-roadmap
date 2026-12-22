@@ -6,15 +6,15 @@
 
 - Systems inventoried: **4**; algorithm usages: **8**
 - Quantum-vulnerable usages: **4**; classically broken: **1**
-- Harvest-now-decrypt-later risks (exposed + long-lived data): **2**
+- Harvest-now-decrypt-later risks (exposed + long-lived data): **1**
 - Planning milestones (NIST transition guidance, draft IR 8547): **deprecate** quantum-vulnerable public-key algorithms by **2030**, **disallow** by **2035**. Long-lived data needs action well before either date.
 
 ## CBOM-style inventory
 
 | Priority | System | Owner | Algorithm | Purpose | Key size | Sensitivity | Exposure | Retention (yrs) | Status | Recommended replacement |
 |---|---|---|---|---|---|---|---|---|---|---|
-| P0 | customer-api | platform-team | ECDHE | TLS key exchange | P-256 | critical | internet | 15 | quantum-vulnerable ⚠ harvest-now | ML-KEM (FIPS 203), hybrid during transition |
-| P0 | customer-api | platform-team | RSA | TLS certificates / signatures | 2048 | critical | internet | 15 | quantum-vulnerable ⚠ harvest-now | ML-KEM (key establishment) / ML-DSA (signatures) |
+| P0 | customer-api | platform-team | ECDHE | TLS key exchange | P-256 | critical | internet | 15 | quantum-vulnerable ⚠ harvest-now | ML-KEM hybrid key exchange |
+| P0 | customer-api | platform-team | RSA | TLS certificates / signatures | 2048 | critical | internet | 15 | quantum-vulnerable | ML-KEM (key establishment) / ML-DSA (signatures) |
 | P1 | customer-api | platform-team | AES-128 | session data at rest | 128 | critical | internet | 15 | upgrade | AES-256 (Grover halves effective strength) |
 | P1 | document-archive | compliance | SHA-1 | legacy document fingerprints | 160 | high | internal | 25 | broken | SHA-256 or stronger (already broken classically) |
 | P2 | document-archive | compliance | RSA | key wrapping for archived documents | 3072 | high | internal | 25 | quantum-vulnerable | ML-KEM (key establishment) / ML-DSA (signatures) |
@@ -34,8 +34,8 @@
 
 ## First actions (P0/P1)
 
-- **P0 — customer-api** (ECDHE, TLS key exchange): ML-KEM (FIPS 203), hybrid during transition. Treat as harvest-now-decrypt-later: prioritise hybrid key exchange and re-protection of stored data.
-- **P0 — customer-api** (RSA, TLS certificates / signatures): ML-KEM (key establishment) / ML-DSA (signatures). Treat as harvest-now-decrypt-later: prioritise hybrid key exchange and re-protection of stored data.
+- **P0 — customer-api** (ECDHE, TLS key exchange): ML-KEM hybrid key exchange. Treat as harvest-now-decrypt-later: prioritise hybrid key exchange and re-protection of stored data.
+- **P0 — customer-api** (RSA, TLS certificates / signatures): ML-KEM (key establishment) / ML-DSA (signatures).
 - **P1 — customer-api** (AES-128, session data at rest): AES-256 (Grover halves effective strength).
 - **P1 — document-archive** (SHA-1, legacy document fingerprints): SHA-256 or stronger (already broken classically).
 

@@ -64,6 +64,32 @@ class TestAnalyse(unittest.TestCase):
         findings = analyse(inventory(algorithms=["RSA-4096"]))
         self.assertEqual(findings[0].status, "quantum-vulnerable")
 
+    def test_common_real_world_names(self):
+        cases = {
+            "ML-KEM-768": "pqc-ready", "ML_DSA_65": "pqc-ready",
+            "SLH-DSA-SHA2-128s": "pqc-ready", "X25519MLKEM768": "pqc-ready",
+            "SecP256r1MLKEM768": "pqc-ready", "AES-256-GCM": "acceptable",
+            "aes_128_gcm": "upgrade", "AES256": "acceptable", "SHA256": "acceptable",
+            "ChaCha20-Poly1305": "acceptable", "HMAC-SHA256": "acceptable",
+            "EdDSA": "quantum-vulnerable", "secp256k1": "quantum-vulnerable",
+            "P-256": "quantum-vulnerable", "ffdhe2048": "quantum-vulnerable",
+            "DSA-2048": "quantum-vulnerable", "TripleDES": "broken", "sha1": "broken",
+        }
+        for name, status in cases.items():
+            findings = analyse(inventory(algorithms=[name]))
+            self.assertEqual(findings[0].status, status, name)
+
+    def test_signature_only_use_is_not_harvest_now(self):
+        exposed = dict(exposure="internet", data_retention_years=20)
+        sign = analyse(inventory(algorithms=[{"name": "ECDSA-P256", "purpose": "TLS key exchange"}], **exposed))
+        self.assertFalse(sign[0].harvest_now_risk)  # ECDSA only signs
+        cert = analyse(inventory(algorithms=[{"name": "RSA-2048", "purpose": "certificate signatures"}], **exposed))
+        self.assertFalse(cert[0].harvest_now_risk)
+        kex = analyse(inventory(algorithms=[{"name": "RSA-2048", "purpose": "key transport"}], **exposed))
+        self.assertTrue(kex[0].harvest_now_risk)
+        x = analyse(inventory(algorithms=["X25519"], **exposed))
+        self.assertTrue(x[0].harvest_now_risk)
+
     def test_invalid_inventories_raise(self):
         for bad in (
             None,
