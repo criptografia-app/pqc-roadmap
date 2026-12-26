@@ -59,7 +59,7 @@ inventory.
 |---|---|
 | **CBOM-style table** | One row per algorithm usage: priority, system, owner, algorithm, purpose, key size, sensitivity, exposure, retention, status, recommended replacement |
 | **Transparent triage** | Priority P0–P3 from a published heuristic: algorithm status + data sensitivity + exposure (+ harvest-now bonus). No black box |
-| **Harvest-now flag** | Quantum-vulnerable key exchange or encryption + partner/internet-exposed + retention ≥ 5 years is flagged `⚠ harvest-now` and boosted (signature-only uses are not: recorded traffic can't be used to forge a signature later) |
+| **Harvest-now flag** | Quantum-vulnerable + partner/internet-exposed + retention ≥ 5 years is flagged `⚠ harvest-now` and boosted |
 | **NIST-standard replacements** | ML-KEM (FIPS 203), ML-DSA (FIPS 204), SLH-DSA (FIPS 205), hybrid key exchange during transition; AES-128 → AES-256, broken classics (SHA-1, MD5, DES, 3DES, RC4) called out as broken *today* |
 | **Phased roadmap** | Discover (0–3 mo) → Assess (3–6) → Pilot (6–12) → Migrate (→ 2030) → Complete (by 2035), each with goal + exit criteria |
 | **First actions** | Concrete P0/P1 list generated from your inventory, harvest-now items first |
@@ -101,7 +101,7 @@ summary and CBOM excerpt:
 
 - Systems inventoried: **4**; algorithm usages: **8**
 - Quantum-vulnerable usages: **4**; classically broken: **1**
-- Harvest-now-decrypt-later risks (exposed + long-lived data): **1**
+- Harvest-now-decrypt-later risks (exposed + long-lived data): **2**
 - Planning milestones (NIST transition guidance, draft IR 8547): **deprecate**
   quantum-vulnerable public-key algorithms by **2030**, **disallow** by **2035**.
   Long-lived data needs action well before either date.
@@ -110,8 +110,8 @@ summary and CBOM excerpt:
 
 | Priority | System | Owner | Algorithm | Purpose | Key size | Sensitivity | Exposure | Retention (yrs) | Status | Recommended replacement |
 |---|---|---|---|---|---|---|---|---|---|---|
-| P0 | customer-api | platform-team | ECDHE | TLS key exchange | P-256 | critical | internet | 15 | quantum-vulnerable ⚠ harvest-now | ML-KEM hybrid key exchange |
-| P0 | customer-api | platform-team | RSA | TLS certificates / signatures | 2048 | critical | internet | 15 | quantum-vulnerable | ML-KEM (key establishment) / ML-DSA (signatures) |
+| P0 | customer-api | platform-team | ECDHE | TLS key exchange | P-256 | critical | internet | 15 | quantum-vulnerable ⚠ harvest-now | ML-KEM (FIPS 203), hybrid during transition |
+| P0 | customer-api | platform-team | RSA | TLS certificates / signatures | 2048 | critical | internet | 15 | quantum-vulnerable ⚠ harvest-now | ML-KEM (key establishment) / ML-DSA (signatures) |
 | P1 | customer-api | platform-team | AES-128 | session data at rest | 128 | critical | internet | 15 | upgrade | AES-256 (Grover halves effective strength) |
 | P1 | document-archive | compliance | SHA-1 | legacy document fingerprints | 160 | high | internal | 25 | broken | SHA-256 or stronger (already broken classically) |
 | P2 | document-archive | compliance | RSA | key wrapping for archived documents | 3072 | high | internal | 25 | quantum-vulnerable | ML-KEM (key establishment) / ML-DSA (signatures) |
@@ -210,23 +210,47 @@ validity, Markdown sections, and CLI modes.
 
 Roadmap items are intentions, not commitments or ship dates.
 
-## Run with Docker
+## Research alignment — Anthropic `crypto-notes`
 
-Nothing to install locally. Every push to `main` publishes a multi-arch image
-(amd64 and arm64) that runs as a non-root user and needs no network access:
+In December 2026 Anthropic published
+[`crypto-notes`](https://github.com/anthropics/crypto-notes), a public set of
+cryptography research notes (rough, unpolished, CC0/MIT). We track it because
+it works on exactly the problems CRIPTOGRAFIA builds for: post-quantum
+signatures, threshold signing, and what happens to custody when the
+cryptography changes underneath it.
 
-- `ghcr.io/criptografia-app/pqc-roadmap`
-- `criptografia/pqc-roadmap` on Docker Hub
+**Honest framing:** the constructions below are *research we align our
+roadmap with* — they are **not implemented in this tool today**, and nothing
+here is an endorsement by Anthropic. Where a note maps to something this
+tool already does, we say so; where it is future work, we say that too.
 
-Tags: `latest` (main), `X.Y.Z` and `X.Y` for release tags, `sha-<short>` for each commit.
+pqc-roadmap turns a declared crypto inventory into a CBOM-style table and
+a phased Discover → Assess → Pilot → Migrate → Complete plan against
+2030/2035. The `crypto-notes` set is useful planning input because it
+shows which migration targets are mature, which are research, and what
+they cost:
 
-```bash
-# roadmap markdown to stdout (inventory format: /app/templates/inventory-template.json)
-docker run --rm --network none -v "$PWD:/work:ro" ghcr.io/criptografia-app/pqc-roadmap inventory.json > roadmap.md
-```
+- [000003 — Fast ML-KEM / ML-DSA](https://github.com/anthropics/crypto-notes/blob/main/notes/000003-fast-mlkem-mldsa/README.md) and
+  [000004 — Fast FrodoKEM](https://github.com/anthropics/crypto-notes/blob/main/notes/000004-fast-frodokem/README.md) — benchmark-grade
+  evidence for sizing the Pilot phase: key/signature sizes and speeds of
+  the FIPS 203/204 replacements and a conservative KEM alternative.
+- [000001 — Threshold ML-DSA](https://github.com/anthropics/crypto-notes/blob/main/notes/000001-threshold-ml-dsa/README.md) — signing
+  infrastructure (multisig, HSM-backed approval, code signing) cannot
+  migrate by swapping one key; threshold ML-DSA is the research track for
+  group signing that still verifies as ordinary ML-DSA. Any roadmap with
+  shared signing keys should name this explicitly instead of assuming a
+  drop-in replacement. **Research, not a product claim.**
+- [000011 — Bitcoin cryptography upgrade](https://github.com/anthropics/crypto-notes/blob/main/notes/000011-bitcoin-upgrade/README.md) — a
+  worked example of migration design under adversarial constraints (ECC
+  leaf for everyday use, post-quantum backup leaf, a tripwire to disable
+  the classical path). A good template for how seriously a migration plan
+  must treat the disable-the-old-path step.
+- [000014 — Standards](https://github.com/anthropics/crypto-notes/blob/main/notes/000014-standards/README.md) — the FIPS 203/204/205
+  reference our replacement mapping follows.
 
-The unit tests also run inside Docker: `docker build --target test .`
-(CI runs them on every push and pull request, then smoke-tests the image).
+What is true today: pqc-roadmap classifies the algorithms *you declare*
+and plans the migration. It does not scan systems, implement
+post-quantum algorithms, or certify compliance.
 
 ## FAQ
 
